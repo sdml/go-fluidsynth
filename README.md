@@ -53,9 +53,48 @@ MIDI channels are zero-based. Send channel 10 percussion events to channel 9. Se
 render PCM on demand from the same caller to keep event ordering deterministic. The settings use one
 synthesis core. For planar output, pass separate left and right buffers with offsets 0 and strides 1.
 
-To ship or use a separate native library, import the root package and call `fluidsynth.Load(path)`.
-On Windows, keep `sndfile.dll` alongside the FluidSynth DLL. The loader opens `sndfile.dll` first.
-The root package adds no embedded data to an application.
+### Load external DLLs on Windows
+
+Place `libfluidsynth-3.dll` and `sndfile.dll` together in a `native` directory under the working
+directory. Both DLLs must match the executable's architecture. Pass the FluidSynth DLL path to
+`fluidsynth.Load`. It opens the adjacent `sndfile.dll` first.
+
+```go
+package main
+
+import (
+	"fmt"
+	"log"
+	"path/filepath"
+
+	"github.com/sdml/go-fluidsynth"
+)
+
+func main() {
+	if err := printVersion(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func printVersion() error {
+	path := filepath.Join("native", "libfluidsynth-3.dll")
+	library, err := fluidsynth.Load(path)
+	if err != nil {
+		return err
+	}
+	defer library.Close()
+
+	version, err := library.Version()
+	if err != nil {
+		return err
+	}
+	fmt.Println("FluidSynth", version)
+	return nil
+}
+```
+
+Use the returned library's `NewSettings` method to render PCM as in the embedded example.
+Importing the root package adds no embedded libraries to the executable.
 
 ## Why purego, not cgo
 
