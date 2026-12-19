@@ -96,31 +96,6 @@ func printVersion() error {
 Use the returned library's `NewSettings` method to render PCM as in the embedded example.
 Importing the root package adds no embedded libraries to the executable.
 
-## Why purego, not cgo
-
-purego is a dependency of this module (`go.mod`), not part of it. It opens a native library at run time and calls its C
-functions without cgo, implementing each platform's calling convention itself.
-
-- **No C toolchain:** `go build` stays plain Go, cross-compiling stays easy and `CGO_ENABLED=0` builds keep working. With cgo,
-  every build machine would need a C compiler, the FluidSynth headers and the library for every target.
-- **The library is chosen at run time:** an application can load a user-supplied FluidSynth first and fall back to the embedded
-  copy. A missing library is an ordinary error, not a program that fails to start.
-- **A good fit for FluidSynth:** its synthesizer API uses only pointers, integers, floats and doubles; even rendering takes buffer
-  pointers and counts. There are no structs passed by value, no variadic functions and no callbacks into Go.
-- **Comparable performance:** cgo and purego both switch stacks on every call, and rendering dominates the cost anyway.
-
-### Binding rules
-
-With purego, the compiler cannot check a declared signature against the C header: a mismatch compiles and then crashes or
-misbehaves at run time. Therefore:
-
-- Every bound function carries its exact C prototype and the FluidSynth version it was checked against in a comment.
-- Every bound function has a test that calls it against the real library, using the embedded copy so that no installation is
-  needed.
-- Functions that need structs by value, variadic arguments or Go callbacks are avoided. Binding one requires an explicit decision.
-
-purego supports Windows, macOS and Linux on amd64 and arm64, matching the planned library assets.
-
 ## Embedded assets and licences
 
 The Windows x64 build of `embedded` extracts two gzip-compressed DLLs from the official FluidSynth
